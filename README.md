@@ -4,7 +4,7 @@ Application web en français pour apprendre le solfège, jouer au piano et impro
 
 ## Démarrer
 
-Node.js 20 ou plus récent pour la PWA. Les dépendances du projet sont installées avec `npm install`.
+Node.js 20 ou plus récent pour la PWA. Les commandes iOS Capacitor 9 demandent Node.js 24 ou plus récent. Les dépendances du projet sont installées avec `npm install`.
 
 ```sh
 npm start
