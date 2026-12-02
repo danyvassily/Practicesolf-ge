@@ -7,7 +7,8 @@ test("la livraison V2 contient les fondations PWA", async () => {
   const manifest = JSON.parse(await readFile(new URL("manifest.webmanifest", root), "utf8"));
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.lang, "fr");
-  assert.equal(manifest.icons.length, 2);
+  assert.equal(manifest.icons.length, 4);
+  assert.ok(manifest.icons.some((icon) => icon.type === "image/png"));
   const html = await readFile(new URL("index.html", root), "utf8");
   const worker = await readFile(new URL("sw.js", root), "utf8");
   assert.match(html, /manifest\.webmanifest/);
