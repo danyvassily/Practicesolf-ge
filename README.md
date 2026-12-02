@@ -1,6 +1,6 @@
 # Atelier Piano 🎹
 
-Application web en français pour apprendre le solfège et pratiquer au piano, du premier repère sur une portée aux couleurs du blues et du jazz.
+Application web en français pour apprendre le solfège, jouer au piano et improviser, du premier repère sur une portée aux couleurs du blues et du jazz.
 
 ## Démarrer
 
@@ -29,16 +29,22 @@ Le site est constitué de fichiers statiques dans `dist/`. Tout hébergeur stati
 - Cours courts sur les portées, les deux clefs, les altérations, les durées et les gammes.
 - Progression locale, export/restauration JSON et suppression avec confirmation.
 - Bibliothèque de liens vers les éditions de Czerny op. 599 et page des sources.
+- V2 : piano tactile avec notes cibles, accords, entrée MIDI facultative et estimation de hauteur au microphone lorsque le navigateur l’autorise.
+- V2 : laboratoire d’improvisation blues sur douze mesures avec choix de tonalité, mode, tempo, clavier visualisé et accompagnement synthétisé.
+- V2 : partition interactive (chaque note est écoutable), manifeste PWA, icônes SVG et service worker avec cache offline.
 
 ## Structure
 
 ```text
 dist/
-  index.html       coque accessible, navigation
-  styles.css       responsive et impression
-  music.js         modèle musical pur, calcul des gammes, SVG, MusicXML
-  audio.js         synthèse Web Audio et séquences annulables
-  app.js           écrans, exercices, progression
+  index.html       coque accessible, navigation et enregistrement PWA
+  styles.css       responsive, piano, improvisation et impression
+  music.js         modèle musical pur, gammes, accords, SVG, MusicXML
+  audio.js         synthèse Web Audio et séquences/accompagnements annulables
+  input.js         adaptateurs MIDI et microphone best-effort
+  app.js           écrans, exercices, piano, improvisation et progression
+  manifest.webmanifest installation PWA standalone
+  sw.js            cache offline versionné
 scripts/serve.mjs   serveur HTTP local sans dépendance
 tests/music.test.js tests des règles musicales
 docs/SOURCES.md     références et licences
@@ -49,13 +55,13 @@ AGENTS.md           règles pour tout agent ou IDE
 
 ## Données et confidentialité
 
-La progression se trouve dans `localStorage`, clé `atelier-piano-v1`, avec version de schéma 1. Les réponses sont comptées dès validation ; seules les séances terminées entrent dans le carnet. Les 200 dernières séances sont conservées et les 20 dernières affichées. Le jour est calculé dans le fuseau local de l’appareil. Aucun compte, serveur de données, publicité, microphone ou secret d’API n’est nécessaire.
+La progression se trouve dans `localStorage`, clé `atelier-piano-v2`, avec migration automatique depuis `atelier-piano-v1`. Les réponses sont comptées dès validation ; les notes jouées, les entrées MIDI et les sessions d’improvisation sont suivies localement. Les 200 dernières séances sont conservées et les 20 dernières affichées. Le jour est calculé dans le fuseau local de l’appareil. Aucun compte, serveur de données, publicité ou secret d’API n’est nécessaire. Le microphone et le MIDI ne sont activés qu’après une action explicite et restent dans le navigateur.
 
-Les polices DM Sans/Manrope peuvent être chargées depuis Google Fonts ; des polices système prennent le relais. L’application ne fait appel à aucune API musicale. Il n’y a pas encore de service worker ni de promesse de disponibilité hors ligne après fermeture.
+Les polices DM Sans/Manrope peuvent être chargées depuis Google Fonts ; des polices système prennent le relais. L’application ne fait appel à aucune API musicale. Le service worker met en cache les fichiers de l’application ; les polices et liens externes restent optionnels.
 
 ## Limites connues
 
-Il s’agit d’une V1 pédagogique. Le son est synthétisé, pas un piano échantillonné. L’oreille musicale travaille une comparaison avec référence, pas l’oreille absolue. Les exercices sont des notes seules en noires, sans accompagnement ni notation rythmique évaluée. Les gammes ne sont pas attribuées exclusivement à un genre. Pas de MIDI, reconnaissance micro, synchronisation entre appareils, doigtés automatiques ou import de partition arbitraire.
+La V2 reste un MVP pédagogique. Le son est synthétisé, pas un piano échantillonné. L’oreille musicale travaille une comparaison avec référence, pas l’oreille absolue. L’analyse micro est une estimation monophonique indicative ; elle ne remplace pas un accordeur ni une évaluation acoustique robuste. Les partitions générées restent des lignes originales en noires, sans notation rythmique évaluée. Les gammes ne sont pas attribuées exclusivement à un genre. Il n’y a pas de synchronisation entre appareils, de doigtés automatiques, d’import de partition arbitraire ni de test Safari/iPad réel dans cet environnement.
 
 Les PDF de Czerny restent des liens externes : aucun fac-similé tiers n’est distribué dans le dépôt. Les partitions produites par l’application sont originales. Voir [les sources](docs/SOURCES.md).
 

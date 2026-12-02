@@ -2,32 +2,49 @@ import {
   NAMES,
   ROOTS,
   SCALES,
+  CHORDS,
   diatonicNote,
   scaleNotes,
+  chordNotes,
   notePool,
   staffSVG,
   musicXML,
 } from "./music.js";
-import { playNote, playSequence, stopAudio } from "./audio.js";
+import { playNote, playSequence, playChordSequence, stopAudio } from "./audio.js";
+import {
+  connectMIDI,
+  disconnectMIDI,
+  midiSupported,
+  startMicrophone,
+  stopMicrophone,
+} from "./input.js";
 
 const $ = (s) => document.querySelector(s),
   main = $("#main"),
-  KEY = "atelier-piano-v1";
+  KEY = "atelier-piano-v2",
+  LEGACY_KEY = "atelier-piano-v1";
 const blank = () => ({
-  version: 1,
+  version: 2,
   attempts: 0,
   correct: 0,
   sessions: [],
   days: {},
   mistakes: {},
+  pianoNotes: 0,
+  pianoHits: 0,
+  midiNotes: 0,
+  microphoneNotes: 0,
+  improSessions: 0,
 });
 let progress = blank(),
   storageAvailable = true;
 try {
-  const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+  const saved = JSON.parse(
+    localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY) || "null",
+  );
   if (saved) {
-    validateProgress(saved);
-    progress = saved;
+    progress = migrateProgress(saved);
+    save();
   }
 } catch {
   storageAvailable = false;
@@ -36,20 +53,31 @@ let route = "",
   quiz = null,
   scaleRoot = 0,
   scaleType = "major",
+  pianoChordType = "major",
   genre = "Tous",
   bpm = 80,
   sheetType = "steps",
   sheetClef = "treble",
   sheetLevel = "beginner",
   sheetNotes = [],
+  sheetHighlight = -1,
   quizClef = "treble",
   quizLevel = "beginner",
+  improRoot = 0,
+  improMode = "blues",
+  improTempo = 82,
+  improPlaying = false,
+  pianoTarget = diatonicNote(32),
+  pianoSource = "tactile",
+  inputStatus = "Non connecté",
   toastTimer;
 const titles = {
   accueil: "Mon atelier",
   lecture: "Lecture de notes",
   oreille: "L’oreille musicale",
   gammes: "Gammes & couleurs",
+  piano: "Piano interactif",
+  impro: "Impro jazz / blues",
   partitions: "Mes partitions",
   cours: "Les essentiels",
   progres: "Ma progression",
@@ -78,6 +106,49 @@ function save() {
       "La sauvegarde locale est indisponible. Votre séance reste utilisable.",
     );
   }
+}
+function migrateProgress(saved) {
+  if (saved?.version === 1) {
+    return {
+      ...blank(),
+      ...saved,
+      version: 2,
+    };
+  }
+  validateProgress(saved);
+  return {
+    ...blank(),
+    ...saved,
+  };
+}
+function recordPianoNote(midi, source = "tactile") {
+  progress.pianoNotes++;
+  if (source === "midi") progress.midiNotes++;
+  if (source === "microphone") progress.microphoneNotes++;
+  if (pianoTarget && midi % 12 === pianoTarget.midi % 12) {
+    progress.pianoHits++;
+    toast("Repère trouvé : " + pianoTarget.name + ".");
+  }
+  save();
+}
+function simpleNoteName(midi) {
+  return [
+    "Do",
+    "Do♯",
+    "Ré",
+    "Mi♭",
+    "Mi",
+    "Fa",
+    "Fa♯",
+    "Sol",
+    "La♭",
+    "La",
+    "Si♭",
+    "Si",
+  ][((midi % 12) + 12) % 12];
+}
+function rootIndexForMidi(midi) {
+  return ROOTS.findIndex((root) => root[1] === ((midi % 12) + 12) % 12);
 }
 function toast(message) {
   $("#toast").textContent = message;
@@ -214,6 +285,7 @@ function dashboard() {
     '<a class="practice-card" href="#lecture"><span class="card-icon">𝄞</span><span class="chip">LES FONDATIONS</span><h3>Lire les notes</h3><p>Faites connaissance avec les portées,<br>en clef de sol et en clef de fa.</p><div class="card-bottom"><span>10 notes · à votre rythme</span><span>↗</span></div></a>' +
     '<a class="practice-card" href="#oreille"><span class="card-icon">♫</span><span class="chip" style="background:#f8eee7;color:#b7866e">ÉCOUTER & RECONNAÎTRE</span><h3>Tendre l’oreille</h3><p>Écoutez, comparez et retrouvez la note.<br>Votre oreille aussi peut s’entraîner.</p><div class="card-bottom"><span>10 notes · son activé</span><span>↗</span></div></a>' +
     '<a class="practice-card" href="#gammes"><span class="card-icon">▥</span><span class="chip" style="background:#f4f0e4;color:#a18c63">EXPLORER LES COULEURS</span><h3>Voyager dans les gammes</h3><p>Du classique au blues, jusqu’au jazz.<br>Découvrez ce qui fait leur couleur.</p><div class="card-bottom"><span>8 gammes · 12 tonalités</span><span>↗</span></div></a></div>' +
+    '<div class="v2-strip"><a href="#piano"><span>♬</span><strong>Jouer au piano</strong><small>Clavier tactile · MIDI · micro indicatif</small></a><a href="#impro"><span>♢</span><strong>Improviser</strong><small>12 mesures · blues · modes jazz</small></a><a href="#partitions"><span>▤</span><strong>Interagir avec une partition</strong><small>Écouter chaque note · imprimer · MusicXML</small></a></div>' +
     '<div class="bottom-grid"><section class="panel daily"><p class="eyebrow">LA PETITE LEÇON DU JOUR</p><h2>Tout commence par cinq lignes.</h2><p>Les lignes et les interlignes ont chacun leur note.<br>Repérez le sol : c’est votre premier point d’ancrage.</p>' +
     staffSVG([diatonicNote(32)], {
       highlight: 0,
@@ -533,12 +605,202 @@ function keyboard(notes = []) {
     '</div><p class="keyboard-caption">Touchez les touches pour les écouter · Son de piano synthétisé</p>'
   );
 }
-function bindKeys() {
+function bindKeys(onPlayed = () => {}) {
   document
     .querySelectorAll("[data-midi]")
     .forEach(
-      (b) => (b.onclick = () => sound(() => playNote(Number(b.dataset.midi)))),
+      (b) =>
+        (b.onclick = () => {
+          const midi = Number(b.dataset.midi);
+          onPlayed(midi);
+          sound(() => playNote(midi));
+        }),
     );
+}
+function highlightPianoKey(midi, source = "") {
+  document.querySelectorAll("[data-midi]").forEach((button) => {
+    button.classList.toggle("input-active", Number(button.dataset.midi) === midi);
+  });
+  const live = $("#piano-live");
+  if (live) live.textContent = simpleNoteName(midi) + (source ? " · " + source : "");
+  setTimeout(() => {
+    document.querySelectorAll("[data-midi]").forEach((button) => {
+      if (Number(button.dataset.midi) === midi) button.classList.remove("input-active");
+    });
+  }, 420);
+}
+function pianoPage() {
+  stopAudio();
+  disconnectMIDI();
+  stopMicrophone();
+  const scale = scaleNotes(scaleRoot, scaleType),
+    chord = chordNotes(scaleRoot, pianoChordType);
+  pianoTarget = pianoTarget && scale.some((note) => note.midi % 12 === pianoTarget.midi % 12)
+    ? pianoTarget
+    : scale[Math.min(2, scale.length - 1)];
+  inputStatus = "Non connecté";
+  main.innerHTML =
+    head(
+      "JOUER POUR COMPRENDRE",
+      "Le piano devient votre terrain de jeu.",
+      "Touchez une touche, choisissez une gamme ou testez un clavier MIDI. Le microphone reste une aide indicative, jamais une note certifiée.",
+    ) +
+    '<div class="toolbar">' +
+    select("piano-root", "Tonalité", ROOTS.map((r, i) => [i, r[0]]), scaleRoot) +
+    select("piano-scale", "Gamme", Object.entries(SCALES).map(([key, value]) => [key, value.name]), scaleType) +
+    select("piano-chord", "Accord", Object.entries(CHORDS).map(([key, value]) => [key, value.name]), pianoChordType) +
+    '</div><div class="piano-layout"><section class="panel"><p class="eyebrow">CLAVIER TACTILE</p><h2>Écouter, puis mémoriser.</h2><p class="muted">La gamme de ' +
+    ROOTS[scaleRoot][0] +
+    " est colorée. L’accord sélectionné est superposé pour entendre les notes communes.</p>" +
+    keyboard([...scale, ...chord]) +
+    '<div class="piano-actions"><button class="btn" id="play-piano-scale">♫ Jouer la gamme</button><button class="btn secondary" id="play-piano-chord">♬ Jouer l’accord</button><button class="btn ghost" id="new-piano-target">Nouvelle note cible</button></div><div class="piano-target" aria-live="polite"><span class="eyebrow">NOTE CIBLE</span><strong>' +
+    pianoTarget.name +
+    '</strong><span>Jouez cette hauteur sur le clavier ou avec un périphérique connecté.</span></div></section><aside class="panel input-panel"><p class="eyebrow">ENTRÉES OPTIONNELLES</p><h2>Votre instrument, si le navigateur le permet.</h2><p class="muted">MIDI est idéal pour un piano numérique. Le micro estime la hauteur dominante avec une courte analyse locale.</p><div class="input-status"><span class="status-light"></span><span id="input-status">' +
+    inputStatus +
+    '</span></div><div class="action-row"><button class="btn secondary" id="connect-midi">Connecter MIDI</button><button class="btn secondary" id="start-microphone">Activer le micro</button><button class="btn ghost" id="stop-input">Arrêter l’entrée</button></div><p id="piano-live" class="piano-live">Aucune note reçue</p><div class="input-stats"><span><strong>' +
+    progress.pianoNotes +
+    '</strong> notes jouées</span><span><strong>' +
+    progress.pianoHits +
+    '</strong> repères trouvés</span></div><p class="subtle">Les autorisations micro/MIDI restent dans votre navigateur. Rien n’est envoyé à un serveur.</p></aside></div>';
+  const setStatus = (message) => {
+    inputStatus = message;
+    const status = $("#input-status");
+    if (status) status.textContent = message;
+  };
+  if (!midiSupported()) {
+    $("#connect-midi").disabled = true;
+    $("#connect-midi").textContent = "MIDI indisponible";
+  }
+  const received = ({ midi, source, on }) => {
+    if (!on) return;
+    highlightPianoKey(midi, source === "microphone" ? "micro" : "MIDI");
+    recordPianoNote(midi, source);
+    const stats = $(".input-stats");
+    if (stats)
+      stats.innerHTML =
+        "<span><strong>" + progress.pianoNotes + "</strong> notes jouées</span><span><strong>" + progress.pianoHits + "</strong> repères trouvés</span>";
+  };
+  $("#piano-root").onchange = (event) => {
+    scaleRoot = Number(event.target.value);
+    pianoPage();
+  };
+  $("#piano-scale").onchange = (event) => {
+    scaleType = event.target.value;
+    pianoPage();
+  };
+  $("#piano-chord").onchange = (event) => {
+    pianoChordType = event.target.value;
+    pianoPage();
+  };
+  $("#new-piano-target").onclick = () => {
+    pianoTarget = scale[Math.floor(Math.random() * Math.max(1, scale.length - 1))];
+    pianoPage();
+  };
+  $("#play-piano-scale").onclick = () => sound(() => playSequence(scale, bpm));
+  $("#play-piano-chord").onclick = () => sound(() => playSequence([...chord, chord[0]], bpm));
+  $("#connect-midi").onclick = () =>
+    connectMIDI(received, setStatus)
+      .then((count) => toast(count ? "Clavier MIDI connecté." : "Aucun clavier MIDI détecté."))
+      .catch((error) => toast(error.message));
+  $("#start-microphone").onclick = () =>
+    startMicrophone(received, setStatus).catch((error) => toast(error.message));
+  $("#stop-input").onclick = () => {
+    disconnectMIDI();
+    stopMicrophone();
+    setStatus("Non connecté");
+  };
+  bindKeys((midi) => {
+    highlightPianoKey(midi, "tactile");
+    recordPianoNote(midi, "tactile");
+    const stats = $(".input-stats");
+    if (stats)
+      stats.innerHTML =
+        "<span><strong>" + progress.pianoNotes + "</strong> notes jouées</span><span><strong>" + progress.pianoHits + "</strong> repères trouvés</span>";
+  });
+}
+function bluesBars(rootIndex) {
+  const tonic = ROOTS[rootIndex][1];
+  const indexAt = (offset) => rootIndexForMidi(60 + tonic + offset);
+  return [0, 0, 0, 0, 5, 5, 0, 0, 7, 5, 0, 7].map((offset) => {
+    const index = indexAt(offset);
+    const notes = chordNotes(index, "dominant7");
+    return { index, notes: notes.map((note) => note.midi), bass: notes[0].midi };
+  });
+}
+function improPage() {
+  stopAudio();
+  const notes = scaleNotes(improRoot, improMode),
+    bars = bluesBars(improRoot);
+  main.innerHTML =
+    head(
+      "LABORATOIRE D’IMPROVISATION",
+      "Une phrase, un espace, une couleur.",
+      "Choisissez une tonalité et un mode, lancez un blues de douze mesures, puis répondez avec quelques notes et des silences.",
+    ) +
+    '<div class="toolbar">' +
+    select("impro-root", "Tonalité", ROOTS.map((r, i) => [i, r[0]]), improRoot) +
+    select("impro-mode", "Mode / vocabulaire", Object.entries(SCALES).filter(([, value]) => ["Blues", "Jazz"].includes(value.genre)).map(([key, value]) => [key, value.name]), improMode) +
+    '<label class="field" for="impro-tempo">Tempo : <span id="impro-tempo-label">' +
+    improTempo +
+    ' BPM</span><input id="impro-tempo" type="range" min="55" max="140" step="5" value="' +
+    improTempo +
+    '"></label></div><div class="impro-layout"><section class="panel"><p class="eyebrow">ACCOMPAGNEMENT BLUES · 12 MESURES</p><h2>' +
+    ROOTS[improRoot][0] +
+    " · " +
+    SCALES[improMode].name +
+    '</h2><div class="impro-bars" id="impro-bars">' +
+    bars
+      .map(
+        (bar, index) =>
+          '<div class="impro-bar" data-bar="' +
+          index +
+          '"><small>' +
+          (index + 1) +
+          '</small><strong>' +
+          ROOTS[bar.index][0] +
+          '7</strong></div>',
+      )
+      .join("") +
+    '</div><div class="action-row"><button class="btn" id="play-impro">▶ Lancer l’accompagnement</button><button class="btn secondary" id="stop-impro">■ Arrêter</button><button class="btn ghost" id="play-impro-scale">♫ Entendre le mode</button></div><p class="subtle">L’accompagnement est synthétisé localement. Il s’arrête quand vous changez d’écran ou quand vous le demandez.</p></section><aside class="panel"><p class="eyebrow">VOCABULAIRE DU JOUR</p><h2>Jouez peu, écoutez beaucoup.</h2>' +
+    keyboard(notes) +
+    '<div class="scale-notes">' +
+    notes
+      .slice(0, -1)
+      .map((note, index) => '<span class="note-pill">' + note.name + '<small>' + (index + 1) + '</small></span>')
+      .join("") +
+    '</div><p class="tip">Commencez par trois notes, terminez vos phrases sur la tonique, puis laissez une mesure respirer. La blue note est une tension passagère.</p></aside></div>';
+  $("#impro-root").onchange = (event) => {
+    improRoot = Number(event.target.value);
+    improPage();
+  };
+  $("#impro-mode").onchange = (event) => {
+    improMode = event.target.value;
+    improPage();
+  };
+  $("#impro-tempo").oninput = (event) => {
+    improTempo = Number(event.target.value);
+    $("#impro-tempo-label").textContent = improTempo + " BPM";
+  };
+  $("#play-impro").onclick = () => {
+    improPlaying = true;
+    progress.improSessions++;
+    save();
+    sound(() =>
+      playChordSequence(bars, improTempo, (bar) => {
+        document.querySelectorAll(".impro-bar").forEach((node) =>
+          node.classList.toggle("is-current", Number(node.dataset.bar) === bar),
+        );
+        if (bar === -1) improPlaying = false;
+      }),
+    );
+  };
+  $("#stop-impro").onclick = () => {
+    stopAudio();
+    improPlaying = false;
+    document.querySelectorAll(".impro-bar").forEach((node) => node.classList.remove("is-current"));
+  };
+  $("#play-impro-scale").onclick = () => sound(() => playSequence(notes, improTempo));
+  bindKeys();
 }
 function scalesPage() {
   const def = SCALES[scaleType],
@@ -671,6 +933,7 @@ function scalesPage() {
   bindKeys();
 }
 function generateSheet() {
+  sheetHighlight = -1;
   const base = sheetClef === "bass" ? 21 : 28;
   if (sheetType === "steps") {
     const pattern = [0, 1, 2, 3, 4, 3, 2, 1, 0, 2, 4, 2, 1, 3, 2, 0];
@@ -753,9 +1016,33 @@ function sheetsPage(regenerate = true) {
     Array.from({ length: Math.ceil(sheetNotes.length / 4) }, (_, i) =>
       staffSVG(sheetNotes.slice(i * 4, i * 4 + 4), {
         clef: sheetClef,
+        highlight:
+          sheetHighlight >= i * 4 && sheetHighlight < i * 4 + 4
+            ? sheetHighlight - i * 4
+            : -1,
         title: "Exercice, mesure " + (i + 1),
       }),
     ).join("") +
+    '<div class="score-note-actions" aria-label="Notes interactives">' +
+    sheetNotes
+      .map(
+        (note, index) =>
+          '<button class="score-note ' +
+          (index === sheetHighlight ? "is-selected" : "") +
+          '" data-sheet-note="' +
+          index +
+          '" aria-label="Écouter ' +
+          note.name +
+          ' ' +
+          note.octave +
+          '">' +
+          (index + 1) +
+          ". " +
+          note.name +
+          "</button>",
+      )
+      .join("") +
+    "</div>" +
     '<p class="sheet-caption">Chaque ligne représente une mesure de 4 temps. ' +
     (sheetNotes.length % 4
       ? "Terminez la dernière mesure par " +
@@ -779,7 +1066,24 @@ function sheetsPage(regenerate = true) {
     sheetsPage();
   };
   $("#regenerate").onclick = () => sheetsPage();
-  $("#play-sheet").onclick = () => sound(() => playSequence(sheetNotes, 60));
+  document.querySelectorAll("[data-sheet-note]").forEach(
+    (button) =>
+      (button.onclick = () => {
+        sheetHighlight = Number(button.dataset.sheetNote);
+        document.querySelectorAll("[data-sheet-note]").forEach((item) =>
+          item.classList.toggle("is-selected", item === button),
+        );
+        sound(() => playNote(sheetNotes[sheetHighlight].midi));
+      }),
+  );
+  $("#play-sheet").onclick = () =>
+    sound(() =>
+      playSequence(sheetNotes, 60, (index) => {
+        document.querySelectorAll("[data-sheet-note]").forEach((button) =>
+          button.classList.toggle("is-selected", Number(button.dataset.sheetNote) === index),
+        );
+      }),
+    );
   $("#stop-sheet").onclick = stopAudio;
   $("#print-sheet").onclick = () => window.print();
   $("#export-sheet").onclick = () =>
@@ -841,6 +1145,13 @@ function progressPage() {
     ) +
     stat("▧", progress.sessions.length, "séances terminées") +
     "</div>" +
+    '<div class="progress-v2"><span><strong>' +
+    progress.pianoNotes +
+    '</strong> notes jouées au clavier</span><span><strong>' +
+    progress.midiNotes +
+    '</strong> notes reçues en MIDI</span><span><strong>' +
+    progress.improSessions +
+    '</strong> accompagnements lancés</span></div>' +
     '<section class="panel"><h2>Votre carnet de pratique.</h2>' +
     (sessions.length
       ? '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Exercice</th><th>Niveau</th><th>Résultat</th></tr></thead><tbody>' +
@@ -884,8 +1195,7 @@ function progressPage() {
     }
     try {
       const data = JSON.parse(await file.text());
-      validateProgress(data);
-      progress = data;
+      progress = migrateProgress(data);
       save();
       progressPage();
       toast("Votre progression a été restaurée.");
@@ -906,7 +1216,7 @@ function validateProgress(p) {
   const count = (n) => Number.isSafeInteger(n) && n >= 0;
   if (
     !p ||
-    p.version !== 1 ||
+    p.version !== 2 ||
     !count(p.attempts) ||
     !count(p.correct) ||
     p.correct > p.attempts ||
@@ -915,7 +1225,13 @@ function validateProgress(p) {
     !p.days ||
     Array.isArray(p.days) ||
     !p.mistakes ||
-    Array.isArray(p.mistakes)
+    Array.isArray(p.mistakes) ||
+    !count(p.pianoNotes) ||
+    !count(p.pianoHits) ||
+    p.pianoHits > p.pianoNotes ||
+    !count(p.midiNotes) ||
+    !count(p.microphoneNotes) ||
+    !count(p.improSessions)
   )
     throw Error();
   for (const [date, n] of Object.entries(p.days))
@@ -942,7 +1258,7 @@ function sourcesPage() {
       "Les sources de votre atelier.",
       "Références pédagogiques consultées et ressources pour aller plus loin.",
     ) +
-    '<section class="panel"><h2>Comprendre les notes et les gammes.</h2><ol class="source-list"><li><a href="https://www.musictheory.net/lessons" target="_blank" rel="noopener noreferrer">musictheory.net — Lessons</a><br>Portées, clefs, lignes supplémentaires, durées, gammes majeures et mineures. Notre parcours et nos explications sont rédigés pour Atelier Piano.</li><li><a href="https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-diatonic-modes-and-the-chromatic-scale/" target="_blank" rel="noopener noreferrer">Open Music Theory — Diatonic Modes</a><br>Référence pour les modes dorien et mixolydien et leurs intervalles.</li><li><a href="https://viva.pressbooks.pub/openmusictheorycopy/chapter/blues-melodies-and-the-blues-scale/" target="_blank" rel="noopener noreferrer">Open Music Theory — Blues Melodies and the Blues Scale</a><br>Référence pour la pentatonique mineure et l’ajout de la blue note.</li><li><a href="https://imslp.org/wiki/Practical_Exercises_for_Beginners%2C_Op.599_%28Czerny%2C_Carl%29" target="_blank" rel="noopener noreferrer">IMSLP — Czerny, op. 599</a><br>Bibliothèque de partitions. Certaines éditions historiques sont indiquées comme domaine public ; des éditions récentes ont leur propre licence, notamment CC BY 4.0 pour l’édition Pannenberg des exercices 1–10. Vérifiez les conditions de l’édition et de votre pays.</li></ol><h2>À propos de cette première version.</h2><p class="muted">Les gammes sont calculées à partir de leurs intervalles, dans les douze tonalités. Les exercices affichés sont originaux et générés par l’application ; les partitions de Czerny sont des liens externes, non recopiées. L’audio est une synthèse, sans enregistrement téléchargé.</p><p class="muted">L’exercice d’oreille est une reconnaissance de note avec do de référence et réponses sans octave. Il ne mesure pas l’oreille absolue. Aucun microphone, compte ou piano MIDI n’est requis.</p><p class="muted">La progression reste sur cet appareil. Des polices Google peuvent être chargées ; une police locale prend le relais si la connexion est indisponible. Le piano et les exercices fonctionnent sans API externe après chargement des fichiers.</p></section>';
+    '<section class="panel"><h2>Comprendre les notes et les gammes.</h2><ol class="source-list"><li><a href="https://www.musictheory.net/lessons" target="_blank" rel="noopener noreferrer">musictheory.net — Lessons</a><br>Portées, clefs, lignes supplémentaires, durées, gammes majeures et mineures. Notre parcours et nos explications sont rédigés pour Atelier Piano.</li><li><a href="https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-diatonic-modes-and-the-chromatic-scale/" target="_blank" rel="noopener noreferrer">Open Music Theory — Diatonic Modes</a><br>Référence pour les modes dorien et mixolydien et leurs intervalles.</li><li><a href="https://viva.pressbooks.pub/openmusictheorycopy/chapter/blues-melodies-and-the-blues-scale/" target="_blank" rel="noopener noreferrer">Open Music Theory — Blues Melodies and the Blues Scale</a><br>Référence pour la pentatonique mineure et l’ajout de la blue note.</li><li><a href="https://imslp.org/wiki/Practical_Exercises_for_Beginners%2C_Op.599_%28Czerny%2C_Carl%29" target="_blank" rel="noopener noreferrer">IMSLP — Czerny, op. 599</a><br>Bibliothèque de partitions. Certaines éditions historiques sont indiquées comme domaine public ; des éditions récentes ont leur propre licence, notamment CC BY 4.0 pour l’édition Pannenberg des exercices 1–10. Vérifiez les conditions de l’édition et de votre pays.</li></ol><h2>À propos de la V2.</h2><p class="muted">Les gammes et accords sont calculés localement. Les exercices affichés sont originaux et générés par l’application ; les partitions de Czerny sont des liens externes, non recopiées. L’audio est une synthèse, sans enregistrement téléchargé.</p><p class="muted">L’exercice d’oreille est une reconnaissance de note avec do de référence et réponses sans octave. Le microphone V2 fournit une estimation monophonique indicative, et le MIDI reste optionnel selon le navigateur.</p><p class="muted">La progression reste sur cet appareil et migre depuis la V1. Le service worker met en cache les fichiers de l’application ; des polices Google et des liens externes restent facultatifs.</p></section>';
 }
 function download(filename, content, type) {
   const url = URL.createObjectURL(new Blob([content], { type }));
@@ -955,6 +1271,10 @@ function download(filename, content, type) {
 function navigate() {
   stopAudio();
   const next = location.hash.slice(1) || "accueil";
+  if (next !== "piano") {
+    disconnectMIDI();
+    stopMicrophone();
+  }
   route = titles[next] ? next : "accueil";
   quiz = null;
   $("#breadcrumb").textContent = titles[route];
@@ -969,6 +1289,8 @@ function navigate() {
     lecture: () => quizPage("lecture"),
     oreille: () => quizPage("oreille"),
     gammes: scalesPage,
+    piano: pianoPage,
+    impro: improPage,
     partitions: sheetsPage,
     cours: lessonsPage,
     progres: progressPage,

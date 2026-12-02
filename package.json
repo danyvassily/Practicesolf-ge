@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "start": "node scripts/serve.mjs",
-    "test": "node tests/music.test.js",
-    "check": "node --check dist/music.js && node --check dist/audio.js && node --check dist/app.js"
+    "test": "node --test tests/*.test.js",
+    "check": "node --check dist/music.js && node --check dist/audio.js && node --check dist/input.js && node --check dist/app.js && node --check dist/sw.js"
   }
 }

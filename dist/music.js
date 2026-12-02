@@ -81,6 +81,33 @@ export const SCALES = {
     tip: "Une gamme majeure avec une septième mineure. À explorer sur un accord de dominante 7.",
   },
 };
+export const CHORDS = {
+  major: {
+    name: "Accord majeur",
+    intervals: [0, 4, 7],
+    degrees: [0, 2, 4],
+  },
+  minor: {
+    name: "Accord mineur",
+    intervals: [0, 3, 7],
+    degrees: [0, 2, 4],
+  },
+  dominant7: {
+    name: "Septième de dominante",
+    intervals: [0, 4, 7, 10],
+    degrees: [0, 2, 4, 6],
+  },
+  major7: {
+    name: "Majeur 7",
+    intervals: [0, 4, 7, 11],
+    degrees: [0, 2, 4, 6],
+  },
+  minor7: {
+    name: "Mineur 7",
+    intervals: [0, 3, 7, 10],
+    degrees: [0, 2, 4, 6],
+  },
+};
 export function diatonicNote(diatonic, alter = 0) {
   const letter = ((diatonic % 7) + 7) % 7,
     octave = Math.floor(diatonic / 7);
@@ -113,6 +140,20 @@ export function scaleNotes(rootIndex = 0, type = "major") {
   return definition.intervals.map((offset, i) => {
     const natural = diatonicNote(rootD + definition.degrees[i]);
     return diatonicNote(natural.diatonic, rootMidi + offset - natural.midi);
+  });
+}
+export function chordNotes(rootIndex = 0, type = "major") {
+  const root = ROOTS[rootIndex],
+    definition = CHORDS[type];
+  if (!root || !definition) throw new RangeError("Accord inconnu");
+  const rootD = 28 + root[2],
+    rootMidi = 60 + root[1];
+  return definition.intervals.map((offset, i) => {
+    const natural = diatonicNote(rootD + definition.degrees[i]);
+    return diatonicNote(
+      natural.diatonic,
+      rootMidi + offset - natural.midi,
+    );
   });
 }
 export function frequency(midi) {

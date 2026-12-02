@@ -8,11 +8,16 @@
       name="description"
       content="Apprenez le solfège pas à pas : lecture de notes, clefs de sol et de fa, oreille musicale et gammes au piano."
     />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Atelier Piano" />
     <title>Atelier Piano — Le solfège à portée de main</title>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='22' fill='%23254d3e'/%3E%3Ctext x='22' y='58' font-size='54' fill='%23f5efdf'%3E♪%3C/text%3E%3C/svg%3E"
     />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.svg" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -29,6 +34,8 @@
         ><a href="#oreille" data-nav="oreille"
           ><span>♫</span>L’oreille musicale</a
         ><a href="#gammes" data-nav="gammes"><span>▥</span>Gammes & couleurs</a
+        ><a href="#piano" data-nav="piano"><span>♬</span>Piano interactif</a
+        ><a href="#impro" data-nav="impro"><span>♢</span>Impro jazz / blues</a
         ><a href="#partitions" data-nav="partitions"
           ><span>▤</span>Mes partitions</a
         ><a href="#cours" data-nav="cours"><span>▧</span>Les essentiels</a
@@ -57,5 +64,9 @@
     </div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script type="module" src="./app.js"></script>
+    <script>
+      if ("serviceWorker" in navigator)
+        window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
+    </script>
   </body>
 </html>

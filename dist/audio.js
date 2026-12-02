@@ -77,3 +77,32 @@ export async function playSequence(notes, bpm = 80, onNote = () => {}) {
   );
   if (run === generation) onNote(-1);
 }
+export async function playChordSequence(chords, bpm = 80, onBar = () => {}) {
+  stopAudio();
+  const run = generation,
+    ctx = await audioContext(),
+    beat = 60 / bpm,
+    bar = beat * 4;
+  if (run !== generation) return;
+  const now = ctx.currentTime + 0.06;
+  chords.forEach((chord, barIndex) => {
+    const notes = Array.isArray(chord) ? chord : chord.notes;
+    const bass = (Array.isArray(chord) ? chord[0] : chord.bass ?? notes[0]) - 12;
+    for (let beatIndex = 0; beatIndex < 4; beatIndex++) {
+      const start = now + (barIndex * 4 + beatIndex) * beat;
+      voice(ctx, bass, start, Math.min(beat * 0.8, 0.9));
+      if (beatIndex === 0 || beatIndex === 2)
+        notes.forEach((note) => voice(ctx, note, start, Math.min(beat * 0.7, 0.8)));
+    }
+    setTimeout(
+      () => {
+        if (run === generation) onBar(barIndex);
+      },
+      (now - ctx.currentTime + barIndex * bar) * 1000,
+    );
+  });
+  await new Promise((resolve) =>
+    setTimeout(resolve, (chords.length * bar + 0.15) * 1000),
+  );
+  if (run === generation) onBar(-1);
+}

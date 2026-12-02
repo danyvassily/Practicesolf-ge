@@ -2,8 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SCALES,
+  CHORDS,
   ROOTS,
   scaleNotes,
+  chordNotes,
   notePool,
   diatonicNote,
   frequency,
@@ -77,4 +79,19 @@ test("MusicXML conserve les hauteurs, la clef et les silences de fin de mesure",
 test("une gamme inconnue est rejetée", () => {
   assert.throws(() => scaleNotes(20), RangeError);
   assert.throws(() => scaleNotes(0, "inconnue"), RangeError);
+});
+test("les accords V2 gardent leur orthographe diatonique", () => {
+  assert.deepEqual(
+    chordNotes(0, "dominant7").map((note) => note.name),
+    ["Do", "Mi", "Sol", "Si♭"],
+  );
+  assert.deepEqual(
+    chordNotes(1, "major7").map((note) => note.name),
+    ["Ré♭", "Fa", "La♭", "Do"],
+  );
+  for (const type of Object.keys(CHORDS)) {
+    const notes = chordNotes(6, type);
+    assert.equal(notes.length, CHORDS[type].intervals.length);
+    assert.ok(notes.every((note) => Math.abs(note.alter) <= 2));
+  }
 });

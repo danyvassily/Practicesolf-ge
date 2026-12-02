@@ -6,6 +6,15 @@ Application statique française, sans dépendance : tableau de bord, quiz visuel
 
 Tests métier : intervalles des gammes, orthographe, do central, repères des clefs, portées et export MusicXML. Voir le rapport de livraison pour les commandes effectivement exécutées dans l’environnement.
 
+## V2 livrée dans cette itération
+
+- PWA installable : manifeste standalone, icônes SVG, service worker avec cache versionné et repli réseau/cache.
+- Piano tactile : clavier jouable, note cible, gammes et cinq familles d’accords, suivi local des notes jouées.
+- Entrées optionnelles : détection MIDI via Web MIDI et estimation monophonique de hauteur via microphone, avec arrêt explicite et états d’erreur.
+- Laboratoire d’improvisation : tonalité, vocabulaire blues/jazz, tempo, clavier visualisé et accompagnement synthétisé de douze mesures.
+- Partitions interactives : boutons par note, lecture séquencée avec suivi visuel, impression/PDF et MusicXML conservés.
+- Progression V2 migrée automatiquement depuis le schéma V1.
+
 ## Priorité 1 — Pédagogie et fiabilité
 
 - Faire relire les cours, corrections et parcours par un professeur de piano/solfège.
@@ -17,7 +26,7 @@ Tests métier : intervalles des gammes, orthographe, do central, repères des cl
 
 ## Priorité 2 — Pratique au piano
 
-- Entrée MIDI facultative, avec détection de compatibilité et solution sans MIDI.
+- Entrée MIDI plus robuste : polyphonie, vélocité, débranchement et recette avec plusieurs modèles de piano.
 - Doigtés validés, travail séparé des mains, mains ensemble et tempo progressif.
 - Meilleur instrument sonore avec échantillons licenciés et chargement facultatif.
 - Exercices d’intervalles et d’accords à l’oreille, avec consignes distinctes de la reconnaissance de notes.
@@ -28,13 +37,13 @@ Tests métier : intervalles des gammes, orthographe, do central, repères des cl
 
 - Ajouter des partitions réellement redistribuables après vérification édition par édition.
 - Indexer niveau, objectifs, tonalité, durée et provenance.
-- Mode PWA avec service worker et mises à jour contrôlées.
+- Icônes PNG iOS dédiées et mises à jour contrôlées après tests Safari iPad réels.
 - Si demandé : synchronisation entre appareils, authentification et règles d’accès.
 - Tests automatisés de parcours au navigateur dans un environnement approprié.
 
 ## Hors périmètre actuel
 
-Reconnaissance des notes au microphone, évaluation acoustique en temps réel, import de PDF arbitraire, arrangements de chansons protégées, cours prétendant remplacer un professeur.
+Évaluation acoustique certifiante au microphone, import de PDF arbitraire, arrangements de chansons protégées, cours prétendant remplacer un professeur.
 
 ## Points à surveiller
 

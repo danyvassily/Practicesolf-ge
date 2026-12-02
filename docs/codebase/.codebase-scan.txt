@@ -1,0 +1,118 @@
+
+=== DIRECTORY TREE (max depth 3, source files only) ===
+.gitignore
+.openai
+.openai/hosting.json
+AGENTS.md
+LICENSE
+README.md
+docs
+docs/MASTER_PROMPT.md
+docs/ROADMAP.md
+docs/SOURCES.md
+docs/VERIFICATION.md
+docs/codebase
+docs/codebase/.codebase-scan.txt
+docs/codebase/ARCHITECTURE.md
+docs/codebase/CONCERNS.md
+docs/codebase/CONVENTIONS.md
+docs/codebase/INTEGRATIONS.md
+docs/codebase/STACK.md
+docs/codebase/STRUCTURE.md
+docs/codebase/TESTING.md
+package.json
+scripts
+scripts/serve.mjs
+tests
+tests/music.test.js
+tests/pwa.test.js
+
+=== STACK DETECTION (manifest files) ===
+
+--- package.json ---
+{
+  "name": "atelier-piano",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Solfège et piano interactifs en français",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "start": "node scripts/serve.mjs",
+    "test": "node --test tests/*.test.js",
+    "check": "node --check dist/music.js && node --check dist/audio.js && node --check dist/input.js && node --check dist/app.js && node --check dist/sw.js"
+  }
+}
+
+
+=== ENTRY POINTS ===
+No common entry points found. Check 'main' or 'scripts.start' in manifest files above.
+
+=== LINTING AND FORMATTING CONFIG ===
+No linting or formatting config files found in project root.
+
+=== ENVIRONMENT VARIABLE TEMPLATES ===
+No .env.example or .env.template found. Identify required environment variables by searching the code and config for environment variable reads.
+
+=== TODO / FIXME / HACK (production code only, test dirs excluded) ===
+None found.
+
+=== GIT RECENT COMMITS (last 20) ===
+cfd7c1f Formater les sources pour faciliter la reprise dans un IDE
+6d61aaf Créer Atelier Piano : solfège, gammes et exercices progressifs
+
+=== HIGH-CHURN FILES (last 90 days, top 20) ===
+   2 dist/app.js
+   2 dist/audio.js
+   2 dist/index.html
+   2 dist/music.js
+   2 dist/styles.css
+   2 scripts/serve.mjs
+   2 tests/music.test.js
+   1 .gitignore
+   1 .openai/hosting.json
+   1 AGENTS.md
+   1 LICENSE
+   1 README.md
+   1 docs/MASTER_PROMPT.md
+   1 docs/ROADMAP.md
+   1 docs/SOURCES.md
+   1 docs/VERIFICATION.md
+   1 package.json
+
+=== MONOREPO SIGNALS ===
+No monorepo signals detected.
+
+=== CODE METRICS ===
+Total files scanned: 19
+Total lines of code: 170
+
+Files by language:
+  Other: 17
+  JavaScript: 2
+
+Top 10 largest files:
+README.md: 5.1KB
+docs/SOURCES.md: 4.0KB
+docs/ROADMAP.md: 3.6KB
+docs/codebase/CONCERNS.md: 3.6KB
+tests/music.test.js: 3.5KB
+AGENTS.md: 3.2KB
+docs/MASTER_PROMPT.md: 2.9KB
+docs/codebase/ARCHITECTURE.md: 2.6KB
+docs/codebase/INTEGRATIONS.md: 2.5KB
+docs/VERIFICATION.md: 2.0KB
+
+=== CI/CD PIPELINES ===
+No CI/CD pipelines detected.
+
+=== CONTAINERS & ORCHESTRATION ===
+No containerization configs detected.
+
+=== SECURITY & COMPLIANCE ===
+No security configs detected.
+
+=== PERFORMANCE & TESTING ===
+No performance testing configs detected.
+
+=== SCAN COMPLETE ===

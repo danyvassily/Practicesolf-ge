@@ -34,3 +34,11 @@ Les regroupements « Classique », « Blues » et « Jazz » facilitent la déco
 - Polices : Google Fonts DM Sans et Manrope, chargement externe facultatif et repli système.
 - Licence du code et des exercices originaux : MIT, voir LICENSE.
 
+## Vérification des bibliothèques envisagées pour la V2
+
+- [Tonal.js](https://github.com/tonaljs/tonal) est pertinent pour la théorie et les accords, mais la V1 contient déjà un modèle musical pur testé et correctement orthographié. La V2 conserve ce modèle sans CDN obligatoire pour préserver le mode offline et éviter une migration de comportement musical non nécessaire.
+- [Tone.js](https://github.com/Tonejs/Tone.js) est pertinent pour transport, synthèses et effets. L’application possède déjà une synthèse Web Audio locale annulable ; l’accompagnement V2 l’étend sans dépendance distante afin que l’audio reste disponible après installation PWA.
+- [VexFlow](https://vexflow.com/guide/) est pertinent pour partitions riches, voix et rythmes. La portée SVG interne suffit au MVP actuel et protège l’impression offline. Une migration VexFlow est planifiée lorsque les durées, mesures et deux portées seront évaluées.
+
+Ces choix sont intentionnels : la priorité de cette itération est un MVP utilisable et installable sur iPad, avec le moins de dépendances réseau possibles. Ils ne constituent pas une prétention de compatibilité complète avec les fonctionnalités de ces bibliothèques.
+
