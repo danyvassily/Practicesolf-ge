@@ -8,6 +8,17 @@
     "dev": "node scripts/serve.mjs",
     "start": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.js",
-    "check": "node --check dist/music.js && node --check dist/audio.js && node --check dist/input.js && node --check dist/app.js && node --check dist/sw.js"
+    "check": "node --check dist/music.js && node --check dist/audio.js && node --check dist/input.js && node --check dist/app.js && node --check dist/sw.js",
+    "native:doctor": "cap doctor",
+    "native:sync": "npm run check && cap sync ios",
+    "native:open": "cap open ios",
+    "native:ipa": "npm run native:sync && node scripts/build-ipa.mjs"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0"
   }
 }

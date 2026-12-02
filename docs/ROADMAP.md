@@ -15,6 +15,13 @@ Tests métier : intervalles des gammes, orthographe, do central, repères des cl
 - Partitions interactives : boutons par note, lecture séquencée avec suivi visuel, impression/PDF et MusicXML conservés.
 - Progression V2 migrée automatiquement depuis le schéma V1.
 
+## Cible iPad native livrée
+
+- Projet iOS Capacitor conservant la PWA, la progression locale et le fonctionnement hors ligne.
+- Cible iPadOS/iOS 16+, orientations iPad, icônes natives et autorisation microphone déclarée.
+- Commandes `native:sync`, `native:open` et `native:ipa` pour synchroniser, ouvrir Xcode et produire une IPA non signée.
+- Compilation Xcode Release vérifiée localement ; installation sur appareil réel à signer avec un outil externe comme IPAForge.
+
 ## Priorité 1 — Pédagogie et fiabilité
 
 - Faire relire les cours, corrections et parcours par un professeur de piano/solfège.
@@ -37,7 +44,8 @@ Tests métier : intervalles des gammes, orthographe, do central, repères des cl
 
 - Ajouter des partitions réellement redistribuables après vérification édition par édition.
 - Indexer niveau, objectifs, tonalité, durée et provenance.
-- Icônes PNG iOS dédiées et mises à jour contrôlées après tests Safari iPad réels.
+- Test Safari/iPad matériel réel, notamment audio, permission microphone, mode standalone et rotation.
+- Icônes et interface iPad à contrôler sur plusieurs tailles d’écran après tests Safari/iPad réels.
 - Si demandé : synchronisation entre appareils, authentification et règles d’accès.
 - Tests automatisés de parcours au navigateur dans un environnement approprié.
 

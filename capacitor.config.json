@@ -1,0 +1,9 @@
+{
+  "appId": "com.danyvassily.atelierpiano",
+  "appName": "Atelier Piano",
+  "webDir": "dist",
+  "ios": {
+    "scheme": "App",
+    "backgroundColor": "#f7f7f2"
+  }
+}

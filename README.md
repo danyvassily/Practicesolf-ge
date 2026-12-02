@@ -4,7 +4,7 @@ Application web en français pour apprendre le solfège, jouer au piano et impro
 
 ## Démarrer
 
-Node.js 20 ou plus récent. Aucune dépendance à installer.
+Node.js 20 ou plus récent pour la PWA. Les dépendances du projet sont installées avec `npm install`.
 
 ```sh
 npm start
@@ -14,6 +14,27 @@ npm run check
 ```
 
 Le site est constitué de fichiers statiques dans `dist/`. Tout hébergeur statique peut les servir. Ne pas ouvrir directement le fichier HTML avec `file://` : les modules JavaScript nécessitent un serveur HTTP.
+
+## Version iPad native
+
+Le dépôt contient maintenant une cible iOS Capacitor qui réutilise la même application et le même stockage local que la PWA. Elle vise iOS/iPadOS 16 ou plus récent, fonctionne en portrait et paysage sur iPad, demande l’autorisation du microphone uniquement pour l’exercice de hauteur et embarque les fichiers web dans l’application.
+
+Sur macOS avec Xcode installé :
+
+```sh
+npm install
+npm run native:sync
+npm run native:open
+```
+
+Pour produire une archive IPA non signée destinée à un outil de signature :
+
+```sh
+npm run native:ipa
+# artifacts/AtelierPiano-unsigned.ipa
+```
+
+L’IPA peut ensuite être importée dans [IPAForge](https://github.com/IPAForge/ipaforge), qui sert de signer/installateur local. IPAForge ne supprime pas les règles Apple : un Apple ID reste nécessaire pour signer, et un profil gratuit conserve notamment la durée et les limites d’installation imposées par Apple. La signature n’est donc pas réalisée par le dépôt Atelier Piano.
 
 ## Ce qui est livré
 
@@ -46,7 +67,10 @@ dist/
   manifest.webmanifest installation PWA standalone
   sw.js            cache offline versionné
 scripts/serve.mjs   serveur HTTP local sans dépendance
+scripts/build-ipa.mjs archive iOS non signée pour IPAForge
 tests/music.test.js tests des règles musicales
+capacitor.config.json configuration de la cible iOS Capacitor
+ios/                 projet Xcode natif généré et ressources iPad
 docs/SOURCES.md     références et licences
 docs/ROADMAP.md     état et priorités
 docs/MASTER_PROMPT.md prompt de reprise pour agent IA
@@ -57,11 +81,11 @@ AGENTS.md           règles pour tout agent ou IDE
 
 La progression se trouve dans `localStorage`, clé `atelier-piano-v2`, avec migration automatique depuis `atelier-piano-v1`. Les réponses sont comptées dès validation ; les notes jouées, les entrées MIDI et les sessions d’improvisation sont suivies localement. Les 200 dernières séances sont conservées et les 20 dernières affichées. Le jour est calculé dans le fuseau local de l’appareil. Aucun compte, serveur de données, publicité ou secret d’API n’est nécessaire. Le microphone et le MIDI ne sont activés qu’après une action explicite et restent dans le navigateur.
 
-Les polices DM Sans/Manrope peuvent être chargées depuis Google Fonts ; des polices système prennent le relais. L’application ne fait appel à aucune API musicale. Le service worker met en cache les fichiers de l’application ; les polices et liens externes restent optionnels.
+Les polices DM Sans/Manrope peuvent être chargées depuis Google Fonts ; des polices système prennent le relais. L’application ne fait appel à aucune API musicale. Le service worker met en cache les fichiers de l’application ; les polices et liens externes restent optionnels. Dans l’application native, le service worker reste présent pour les écrans web, tandis que Capacitor fournit le conteneur hors ligne.
 
 ## Limites connues
 
-La V2 reste un MVP pédagogique. Le son est synthétisé, pas un piano échantillonné. L’oreille musicale travaille une comparaison avec référence, pas l’oreille absolue. L’analyse micro est une estimation monophonique indicative ; elle ne remplace pas un accordeur ni une évaluation acoustique robuste. Les partitions générées restent des lignes originales en noires, sans notation rythmique évaluée. Les gammes ne sont pas attribuées exclusivement à un genre. Il n’y a pas de synchronisation entre appareils, de doigtés automatiques, d’import de partition arbitraire ni de test Safari/iPad réel dans cet environnement.
+La V2 reste un MVP pédagogique. Le son est synthétisé, pas un piano échantillonné. L’oreille musicale travaille une comparaison avec référence, pas l’oreille absolue. L’analyse micro est une estimation monophonique indicative ; elle ne remplace pas un accordeur ni une évaluation acoustique robuste. Les partitions générées restent des lignes originales en noires, sans notation rythmique évaluée. Les gammes ne sont pas attribuées exclusivement à un genre. Il n’y a pas de synchronisation entre appareils, de doigtés automatiques, d’import de partition arbitraire ni de test Safari/iPad réel dans cet environnement. L’entrée MIDI reste dépendante des API Web disponibles dans la WebView iPad ; une intégration Core MIDI dédiée pourra être ajoutée ultérieurement.
 
 Les PDF de Czerny restent des liens externes : aucun fac-similé tiers n’est distribué dans le dépôt. Les partitions produites par l’application sont originales. Voir [les sources](docs/SOURCES.md).
 

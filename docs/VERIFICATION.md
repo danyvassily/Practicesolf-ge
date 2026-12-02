@@ -8,6 +8,15 @@ Vérifications exécutées le 2 décembre 2026.
 
 Le contrôle DOM exécute les véritables fonctions de l’application mais remplace l’audio par un substitut. Il ne remplace pas un essai dans un navigateur.
 
+## Cible iPad native
+
+- `npm run native:sync` : contrôle JavaScript réussi et synchronisation Capacitor iOS réussie.
+- `xcodebuild ... -sdk iphonesimulator ... build CODE_SIGNING_ALLOWED=NO` : compilation simulateur réussie avec Xcode 27.2.
+- `npm run native:ipa` : archive Release et `artifacts/AtelierPiano-unsigned.ipa` générées avec succès.
+- `npm run native:doctor` : cible iOS déclarée saine ; le diagnostic affiche seulement l’impossibilité d’écrire son journal global dans l’environnement Codex.
+
+L’IPA est volontairement non signée. IPAForge peut la signer et l’installer, mais cette étape nécessite un Apple ID et reste soumise aux limites Apple d’un profil gratuit. Aucun iPad physique n’était connecté dans cet environnement.
+
 ## Recette navigateur V2
 
 - Navigateur intégré sur `http://localhost:4173` : accueil chargé après correction du contrôle de chemin du serveur local.
@@ -18,6 +27,6 @@ Le contrôle DOM exécute les véritables fonctions de l’application mais remp
 
 ## Vérifications manuelles encore recommandées
 
-Le navigateur intégré ne fournit pas une validation Safari/iOS matérielle. L’impression, l’ouverture MusicXML dans MuseScore, les permissions micro/MIDI et le mode standalone iPad restent à valider sur un appareil réel.
+Le navigateur intégré et le simulateur ne fournissent pas une validation Safari/iOS matérielle complète. L’impression, l’ouverture MusicXML dans MuseScore, les permissions micro/MIDI, l’audio et le mode standalone iPad restent à valider sur un appareil réel. La disponibilité MIDI native de la WebView doit aussi être vérifiée avec le matériel visé.
 
 Pour une recette : lancer `npm start`, parcourir les sept écrans sur ordinateur et téléphone, terminer une séance sur chaque clef, écouter/arrêter une gamme altérée, ouvrir le PDF d’impression et importer un fichier MusicXML dans un éditeur de partition.

@@ -9,3 +9,10 @@ node_modules/
 
 .vercel
 .env*
+
+# Capacitor / Xcode local state
+ios/App/Pods/
+ios/App/DerivedData/
+ios/App/*.xcuserstate
+ios/App/**/*.xcuserstate
+artifacts/
